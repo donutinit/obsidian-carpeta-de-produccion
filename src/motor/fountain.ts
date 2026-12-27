@@ -121,6 +121,15 @@ function separarPersonaje(linea: string): { texto: string; nombre: string; exten
   return { texto: t, nombre: limpio(nombre), extension: ext.length ? ext.join(') (') : undefined, dual };
 }
 
+/** Un nombre que se lee como personaje sin «@»: en mayúsculas y sin puntuación al final. */
+const esNombre = (nombre: string) => esMayusculas(nombre) && !/[.!?:]$/.test(nombre);
+
+/** La línea de personaje con «@» si sin ella se leería como acción («McDuff», «ROBERTO JR. (V.O.)»). */
+export function forzarPersonaje(linea: string): string {
+  if (!linea.trim() || linea.startsWith('@')) return linea;
+  return esNombre(separarPersonaje(linea.replace(/%%[\s\S]*?%%/g, '')).nombre) ? linea : '@' + linea;
+}
+
 function leerPortada(L: string[], vacia: (k: number) => boolean): { portada: Record<string, string[]>; fin: number } {
   const portada: Record<string, string[]> = {};
   let i = 0;
@@ -231,8 +240,7 @@ function analizarSinMemoria(fuente: string, opciones: OpcionesAnalisis = {}): Do
     }
 
     const p = separarPersonaje(linea);
-    const nombrePlano = p.nombre;
-    if (antesVacia && !vacia(i + 1) && !/^!/.test(linea) && (/^@/.test(linea) || (esMayusculas(nombrePlano) && !/[.!?:]$/.test(nombrePlano)))) {
+    if (antesVacia && !vacia(i + 1) && !/^!/.test(linea) && (/^@/.test(linea) || esNombre(p.nombre))) {
       poner('personaje', p.texto, i, { nombre: p.nombre, ...(p.extension ? { extension: p.extension } : {}), ...(p.dual ? { dual: true } : {}) });
       for (i++; i < L.length && !vacia(i); i++) {
         const d = L[i];

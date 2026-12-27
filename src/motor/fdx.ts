@@ -1,6 +1,6 @@
 import { resolverConfig, type Config } from './config';
 import { analizarEnLinea } from './enlinea';
-import { analizar, PREFIJO_ESCENA } from './fountain';
+import { analizar, forzarPersonaje, PREFIJO_ESCENA } from './fountain';
 import { normalizarParrafo } from './teclado';
 import type { Elemento, TipoElemento } from './tipos';
 
@@ -204,6 +204,8 @@ export function importarFDX(xml: string): string {
     const tipo: TipoElemento = p.tipo === 'General' ? (p.centrado ? 'centrado' : 'accion') : (MAPA[p.tipo] ?? 'accion');
     const texto = p.texto.trim();
     if (p.nueva) lineas.push(...(lineas.length ? [''] : []), '===');
+    // Un renglón de diálogo vacío dejaría una línea en blanco, que en Fountain corta el diálogo.
+    if (!texto && DENTRO.has(tipo)) continue;
     const dentro = DENTRO.has(tipo) && anterior !== null && ['personaje', 'acotacion', 'dialogo', 'letra'].includes(anterior);
     if (!dentro && lineas.length) lineas.push('');
     let l: string;
@@ -215,7 +217,7 @@ export function importarFDX(xml: string): string {
         break;
       }
       case 'personaje':
-        l = (texto !== texto.toUpperCase() ? '@' : '') + texto + (p.dual ? ' ^' : '');
+        l = forzarPersonaje(texto) + (p.dual ? ' ^' : '');
         break;
       case 'plano':
         l = '!!' + texto;

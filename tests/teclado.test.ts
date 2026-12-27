@@ -289,3 +289,18 @@ describe('revisión fase 1: rendimiento', () => {
     expect(performance.now() - t1).toBeLessThan(una * 3);
   });
 });
+
+describe('personajes con «@»', () => {
+  it('partir el diálogo de un personaje con «@» conserva la «@» en el segundo', () => {
+    for (const nombre of ['@McDuff', '@ROBERTO JR.', 'ANA']) {
+      const r = tecla(`INT. A - DÍA\n\n${nombre}\nHola a todos.¦ Me voy.`, 'Enter');
+      expect(r?.texto).toBe(`INT. A - DÍA\n\n${nombre}\nHola a todos.\n\n${nombre}\n¦Me voy.`);
+    }
+  });
+
+  it('normalizar: el personaje que termina en punto lleva «@» también con extensión', () => {
+    expect(normalizarParrafo('roberto jr. (V.O.)', 'personaje')).toBe('@ROBERTO JR. (V.O.)');
+    expect(normalizarParrafo('ana (V.O.)', 'personaje')).toBe('ANA (V.O.)');
+    expect(normalizarParrafo('ana ^', 'personaje')).toBe('ANA ^');
+  });
+});

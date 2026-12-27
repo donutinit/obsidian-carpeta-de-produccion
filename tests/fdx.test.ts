@@ -66,4 +66,24 @@ describe('revisión fase 3: FDX', () => {
   it('caracteres que XML no permite (salto de página pegado de un PDF) no rompen el archivo', () => {
     expect(exportarFDX('INT. A - DÍA\n\nAna\fcorre.\u0007\n')).toContain('<Text>Ana corre.</Text>');
   });
+
+  it('los personajes que Fountain no reconocería solos llegan con «@» y conservan su diálogo', () => {
+    const p = (tipo: string, t: string) => `<Paragraph Type="${tipo}"><Text>${t}</Text></Paragraph>`;
+    for (const nombre of ['ROBERTO JR.', 'ROBERTO JR. (V.O.)', '¿QUIÉN?', '2', 'McDuff', 'ANA']) {
+      const md = importarFDX(`<FinalDraft><Content>${p('Action', 'Algo.')}${p('Character', nombre)}${p('Dialogue', 'Hola.')}</Content></FinalDraft>`);
+      expect(analizar(md).elementos.map((e) => e.tipo)).toEqual(['accion', 'personaje', 'dialogo']);
+      expect(analizar(md).elementos[1].texto).toBe(nombre);
+    }
+  });
+
+  it('un párrafo de diálogo vacío no corta el diálogo', () => {
+    const p = (tipo: string, t: string) => `<Paragraph Type="${tipo}"><Text>${t}</Text></Paragraph>`;
+    const md = importarFDX(`<FinalDraft><Content>${p('Character', 'ANA')}${p('Dialogue', 'Hola.')}${p('Dialogue', '')}${p('Dialogue', 'Sigo.')}${p('Action', 'Sale.')}</Content></FinalDraft>`);
+    expect(analizar(md).elementos.map((e) => [e.tipo, e.texto])).toEqual([
+      ['personaje', 'ANA'],
+      ['dialogo', 'Hola.'],
+      ['dialogo', 'Sigo.'],
+      ['accion', 'Sale.'],
+    ]);
+  });
 });

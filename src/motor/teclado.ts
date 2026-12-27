@@ -1,6 +1,6 @@
 import { DICCIONARIOS_MX, type Diccionarios } from './diccionarios';
 import { analizarEnLinea, textoPlano } from './enlinea';
-import { analizar, clasificarLineas, PREFIJO_ESCENA, type OpcionesAnalisis } from './fountain';
+import { analizar, clasificarLineas, forzarPersonaje, PREFIJO_ESCENA, type OpcionesAnalisis } from './fountain';
 import type { TipoElemento } from './tipos';
 
 /** Los tipos de párrafo que maneja el teclado del editor. */
@@ -113,8 +113,7 @@ export function normalizarParrafo(linea: string, tipo: TipoParrafo, dic: Diccion
     }
     case 'personaje': {
       if (t.startsWith('@')) return t;
-      const u = mayusculasSeguras(t);
-      return /[.!?:]$/.test(textoPlano(analizarEnLinea(u)).replace(/\s*\^$/, '')) ? '@' + u : u;
+      return forzarPersonaje(mayusculasSeguras(t));
     }
     case 'transicion': {
       if (t.startsWith('>')) return t;
@@ -314,7 +313,7 @@ function partir(texto: string, lineas: string[], L: number, ch: number, tipo: Ti
     const nombre = hablante(texto, L);
     if (nombre) {
       if (tipo === 'letra') der = '~' + der.replace(/^~/, '');
-      out.splice(L, 1, izq, '', nombre, der);
+      out.splice(L, 1, izq, '', forzarPersonaje(nombre), der);
       return { lineas: out, linea: L + 3, ch: tipo === 'letra' ? 1 : 0, deseado: tipo };
     }
   }
