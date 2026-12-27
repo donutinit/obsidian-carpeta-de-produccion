@@ -1,5 +1,5 @@
 import { TFile, type App } from 'obsidian';
-import { categoriasDe, DICCIONARIOS_MX, guionMasCercano, limpiarLista, listasDePropiedades, type Config, type Diccionarios, type ListasTecnicas } from '../motor';
+import { categoriasDe, DICCIONARIOS_MX, guionMasCercano, limpiarLista, listasDePropiedades, nombresDePropiedad, type Config, type Diccionarios, type ListasTecnicas } from '../motor';
 
 const carpetaDe = (ruta: string) => (ruta.includes('/') ? ruta.slice(0, ruta.lastIndexOf('/')) : '');
 
@@ -77,8 +77,8 @@ export function leerConfigProyecto(app: App, rutaNota: string): Partial<Config> 
   const p = propiedades(app, proyecto);
   const cfg: Partial<Config> = {};
   if (fichas.length) cfg.personajesConocidos = fichas;
-  const noSon = Array.isArray(p.no_son_personajes) ? p.no_son_personajes.map(String) : typeof p.no_son_personajes === 'string' ? p.no_son_personajes.split(/[,\n]/) : [];
-  if (noSon.length) cfg.noSonPersonajes = noSon.map((x) => x.trim()).filter(Boolean);
+  const noSon = nombresDePropiedad(p.no_son_personajes);
+  if (noSon.length) cfg.noSonPersonajes = noSon;
   if (p.categorias_extra !== undefined && p.categorias_extra !== null) cfg.categorias = categoriasDe(p.categorias_extra);
   const r = numero(p.renglones_por_pagina);
   if (Number.isFinite(r)) cfg.renglonesPorPagina = Math.min(56, Math.max(54, Math.round(r)));

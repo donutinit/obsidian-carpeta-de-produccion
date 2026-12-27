@@ -61,6 +61,11 @@ export function portadaDePropiedades(p: Record<string, unknown>): Record<string,
   return out;
 }
 
+/** Los nombres de una propiedad escrita como lista o como texto («Tele, Radio»). */
+export function nombresDePropiedad(v: unknown): string[] {
+  return (Array.isArray(v) ? v : typeof v === 'string' || typeof v === 'number' ? String(v).split(/[,\n]/) : []).map((x) => String(x ?? '').trim()).filter(Boolean);
+}
+
 /** Los archivos de un proyecto nuevo cuando la vault no tiene la carpeta de plantillas: la ficha y el guion. */
 export function proyectoMinimo(titulo: string, fecha: string): Record<string, string> {
   const t = JSON.stringify(titulo);

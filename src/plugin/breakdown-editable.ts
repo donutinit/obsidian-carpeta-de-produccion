@@ -1,5 +1,5 @@
 import { Modal, Notice, Setting, type App, type TFile } from 'obsidian';
-import { agregarOculto, escenaPorFirma, leerCantidad, marcasDeElemento, quitarElemento, sugerenciasDeElemento, type Cambio, type Guion } from '../motor';
+import { agregarOculto, escenaPorFirma, leerCantidad, marcasDeElemento, nombresDePropiedad, quitarElemento, sugerenciasDeElemento, type Cambio, type Guion } from '../motor';
 import { aplicarCambios, textoDe } from './cambios';
 import { buscarProyecto } from './proyecto';
 import { correr } from './correr';
@@ -130,7 +130,8 @@ export function marcarNoPersonaje(app: App, guion: TFile, nombre: string): void 
       );
       if (!ok) return;
       await app.fileManager.processFrontMatter(proyecto, (fm: Record<string, unknown>) => {
-        const previa = Array.isArray(fm.no_son_personajes) ? fm.no_son_personajes.map(String) : [];
+        // También puede estar escrita como texto («Tele, Radio»): lo que ya había se conserva.
+        const previa = nombresDePropiedad(fm.no_son_personajes);
         if (!previa.some((x) => x.toLowerCase() === nombre.toLowerCase())) fm.no_son_personajes = [...previa, nombre];
       });
     })(),

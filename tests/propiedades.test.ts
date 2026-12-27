@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { analizar, leerFrontmatter, portadaDePropiedades } from '../src/motor';
+import { analizar, leerFrontmatter, nombresDePropiedad, portadaDePropiedades } from '../src/motor';
 
 describe('propiedades', () => {
   it('lee claves sueltas, entre comillas, listas en línea y en bloque', () => {
@@ -24,5 +24,12 @@ describe('propiedades', () => {
   it('sin bloque Title: la portada sale solo de las propiedades', () => {
     const doc = analizar('---\ncarpeta: guion\ntitulo: Solo\nautor: Ana\n---\nINT. CASA - DÍA\n\nAlgo.\n');
     expect(doc.portada).toEqual({ title: ['Solo'], author: ['Ana'] });
+  });
+
+  it('los nombres de una propiedad se leen igual escritos como lista o como texto', () => {
+    expect(nombresDePropiedad(['Tele', ' Radio ', null])).toEqual(['Tele', 'Radio']);
+    expect(nombresDePropiedad('Tele, Radio')).toEqual(['Tele', 'Radio']);
+    expect(nombresDePropiedad('Tele\nRadio')).toEqual(['Tele', 'Radio']);
+    expect(nombresDePropiedad(undefined)).toEqual([]);
   });
 });
