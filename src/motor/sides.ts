@@ -1,7 +1,7 @@
 import { resolverConfig, type Config } from './config';
 import { construir } from './index';
+import { sinNumeroFijo } from './numeracion';
 
-const NUMERO = /\s*#([^#\s][^#]*)#\s*$/;
 const TITULOS: Record<string, string> = { title: 'Title', credit: 'Credit', author: 'Author', source: 'Source', date: 'Draft date', contact: 'Contact' };
 
 /**
@@ -18,7 +18,7 @@ export function fuenteSides(fuente: string, personaje: string, parcial: Partial<
     if (!g.breakdown[k].reparto.some((n) => n.toLocaleLowerCase('es') === p)) return;
     const fin = k + 1 < g.doc.escenas.length ? g.doc.escenas[k + 1].linea : lineas.length;
     const tramo = lineas.slice(e.linea, fin);
-    tramo[0] = tramo[0].replace(NUMERO, '') + `#${e.numero}#`;
+    tramo[0] = sinNumeroFijo(tramo[0], e.numeroFijo).trimEnd() + `#${e.numero}#`;
     while (tramo.length && !tramo[tramo.length - 1].trim()) tramo.pop();
     partes.push(tramo.join('\n'));
   });

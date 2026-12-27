@@ -94,4 +94,12 @@ describe('revisión fase 3', () => {
     expect(md).toContain('%%Revision: Blue draft%%');
     expect(construir(md).doc.portada).toMatchObject({ title: ['X'], notes: ['hola'] });
   });
+
+  it('un comentario después del número fijo no lo duplica al exportar ni al volver', () => {
+    const f = '---\ncarpeta: guion\n---\nINT. CASA - DÍA#3#%%>Profe: la #3# más corta%%\n\nAna entra.\n\nEXT. CALLE - NOCHE#4# /* ojo */\n\nSale.\n';
+    expect(exportarFountain(f, 'limpio')).toBe('INT. CASA - DÍA #3#\n\nAna entra.\n\nEXT. CALLE - NOCHE #4#\n\nSale.\n');
+    const vuelta = importarFountain(exportarFountain(f, 'completo'));
+    expect(resumen(vuelta)).toEqual(resumen(f));
+    expect(vuelta).toContain('%%>Profe: la #3# más corta%%');
+  });
 });

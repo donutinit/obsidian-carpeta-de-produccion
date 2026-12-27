@@ -85,6 +85,21 @@ export function bloquearNumeracion(fuente: string): Cambio[] {
     });
 }
 
+/** Dónde está el `#n#` fijo en la línea del encabezado: puede llevar un comentario después («…DÍA#3#%%>Profe: ojo%%»). */
+function tramoFijo(linea: string, numeroFijo: string): [number, number] | null {
+  // Un «#3#» dentro de un comentario no es el número: se tapa sin mover las posiciones.
+  const visible = linea.replace(/%%.*?%%|\/\*.*?\*\//g, (m) => 'x'.repeat(m.length));
+  let ultimo: RegExpMatchArray | null = null;
+  for (const m of visible.matchAll(/\s*#([^#\s][^#]*)#/g)) if (m[1].trim() === numeroFijo) ultimo = m;
+  return ultimo ? [ultimo.index ?? 0, (ultimo.index ?? 0) + ultimo[0].length] : null;
+}
+
+/** La línea del encabezado sin su número fijo, si lo tiene; lo que va después se conserva. */
+export function sinNumeroFijo(linea: string, numeroFijo?: string): string {
+  const t = numeroFijo ? tramoFijo(linea, numeroFijo) : null;
+  return t ? linea.slice(0, t[0]) + linea.slice(t[1]) : linea;
+}
+
 /** Desbloquear: quita los `#n#` de los encabezados. */
 export function desbloquearNumeracion(fuente: string): Cambio[] {
   const lineas = fuente.split('\n');
@@ -92,12 +107,8 @@ export function desbloquearNumeracion(fuente: string): Cambio[] {
   const out: Cambio[] = [];
   for (const e of analizar(fuente).escenas) {
     if (!e.numeroFijo) continue;
-    const l = lineas[e.linea];
-    let ultimo: RegExpMatchArray | null = null;
-    for (const m of l.matchAll(/\s*#([^#\s][^#]*)#/g)) if (m[1].trim() === e.numeroFijo) ultimo = m;
-    if (!ultimo) continue;
-    const a = ini[e.linea] + (ultimo.index ?? 0);
-    out.push({ desde: a, hasta: a + ultimo[0].length, texto: '' });
+    const t = tramoFijo(lineas[e.linea], e.numeroFijo);
+    if (t) out.push({ desde: ini[e.linea] + t[0], hasta: ini[e.linea] + t[1], texto: '' });
   }
   return out;
 }

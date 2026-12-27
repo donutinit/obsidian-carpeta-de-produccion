@@ -63,4 +63,9 @@ describe('sides', () => {
     expect(analizar(s).portada).toMatchObject({ title: ['Un corto'], author: ['Ana'] });
     expect(analizar(s).escenas.map((e) => e.numero)).toEqual(['1']);
   });
+
+  it('sides: un comentario después del número fijo no deja el número en el encabezado', () => {
+    const s = fuenteSides('INT. CASA - DÍA#3#%%>Profe: más corta%%\n\nANA\nHola.\n', 'Ana');
+    expect(analizar(s).escenas.map((e) => [e.numero, e.encabezado])).toEqual([['3', 'INT. CASA - DÍA']]);
+  });
 });

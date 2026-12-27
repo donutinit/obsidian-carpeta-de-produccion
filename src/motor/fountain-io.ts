@@ -2,6 +2,7 @@ import { resolverConfig, type Config } from './config';
 import { escribirMarca } from './ediciones';
 import { analizarEnLinea, MARCA, textoPlano } from './enlinea';
 import { analizar, CLAVES_PORTADA } from './fountain';
+import { sinNumeroFijo } from './numeracion';
 
 /** Notas de Fountain `[[…]]` sin `]]` ni saltos dentro: se escapan `\`, salto, `[` y `]`. */
 const esc = (s: string) => s.replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/\[/g, '\\[').replace(/\]/g, '\\]');
@@ -79,7 +80,7 @@ export function exportarFountain(fuente: string, modo: 'limpio' | 'completo', pa
   const lineas = src.split('\n');
   // Números de escena: con un marcador que el resto del proceso no toca. En completo, los automáticos se señalan.
   for (const e of doc.escenas) {
-    const base = lineas[e.linea].replace(NUMERO, '');
+    const base = sinNumeroFijo(lineas[e.linea], e.numeroFijo);
     const auto = modo === 'completo' && !e.numeroFijo ? '\u0004' : '';
     lineas[e.linea] = `${base}${auto}\u0001${e.numero}\u0001`;
   }
