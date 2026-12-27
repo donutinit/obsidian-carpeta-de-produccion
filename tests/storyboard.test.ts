@@ -282,4 +282,34 @@ describe('armar el storyboard', () => {
     expect(armarStoryboard(una, vs).texto).toBe(una);
     expect(una.match(/### /g)).toHaveLength(3);
   });
+
+  it('escenas «A1» (antes de la primera bloqueada) y planos con letra tampoco se duplican, y sus viñetas se editan', () => {
+    const tec = '| Escena | N. de plano | Plano |\n|---|---|---|\n| A1 | 1 | P.G. |\n| 1 | A | P.M. |\n| 1 | Master | P.P. |\n';
+    const vs = vinetasDeTecnico(tec, LISTAS_TECNICAS);
+    expect(vs.map((v) => v.id)).toEqual(['EA1 · P1', 'E1 · PA', 'E1 · PMASTER']);
+    const una = armarStoryboard('# Storyboard\n', vs).texto;
+    expect(armarStoryboard(una, vs).texto).toBe(una);
+    expect(estadoStoryboard(una, vs)).toEqual({ planos: 3, armadas: 3, conDibujo: 0, faltan: 0, huerfanas: 0 });
+    for (const { id } of vs) {
+      expect(aplicar(una, insertarDibujo(una, id, 'x.excalidraw'))).toContain(`### ${id}\n\n![[x.excalidraw]]\n\n\`\`\`carpeta-vineta\n${id}\n`);
+      expect(cambiarVineta(tec, id, 'plano', 'G.P.G.', LISTAS_TECNICAS)).toHaveLength(1);
+    }
+    // Un encabezado propio con «·» sigue sin ser una viñeta.
+    for (const t of ['Exteriores · Pueblo', 'EXTERIORES · PUEBLO', 'E2 · Pie de foto', 'Escena 2 · Patio']) expect(leerId(t)).toBeNull();
+  });
+
+  it('«## Escena 2-A» es la escena 2-A, no el título de la 2: sus notas se quedan con ella', () => {
+    const tec = '| Escena | N. de plano | Plano |\n|---|---|---|\n| 2 | 1 | P.G. |\n| 2-A | 1 | P.M. |\n| 2.1 | 1 | P.P. |\n';
+    const vs = vinetasDeTecnico(tec, LISTAS_TECNICAS);
+    const nota = armarStoryboard('# Storyboard\n', vs).texto.replace('## Escena 2-A\n', '## Escena 2-A\n\nLuz de tarde.\n');
+    expect(nota).toContain('Luz de tarde.');
+    expect(armarStoryboard(nota, vs).texto).toBe(nota);
+  });
+
+  it('«Quitar» vacía un valor escrito a mano que no está en la lista', () => {
+    const tec = '| Escena | N. de plano | Plano | Movimiento |\n|---|---|---|---|\n| 1 | 1 | P.G. | cable cam |\n| 1 | 2 | P.G. | paneo lento |\n';
+    const quitar = (id: string) => aplicar(tec, cambiarVineta(tec, id, 'movimiento', '', LISTAS_TECNICAS));
+    expect(quitar('E1 · P1')).toContain('| 1 | 1 | P.G. | — |');
+    expect(quitar('E1 · P2')).toContain('| 1 | 2 | P.G. | lento |');
+  });
 });

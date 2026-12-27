@@ -22,9 +22,15 @@ export type CampoVineta = 'plano' | 'lente' | 'angulo' | 'movimiento' | 'accion'
 
 export const idVineta = (escena: string, numero: string) => `E${escena.trim()} · P${numero.trim()}`;
 
-/** «E1 · P1», «E12A·P3», «E1 · P1.1» o «e1 p2». Escena y plano empiezan con número: «Equipo» no es una viñeta. */
+/** Como la escribe `idVineta`, sea cual sea el número de escena o de plano: «EA1 · P1», «E1 · PA». */
+const ID_ESCRITO = /^\s*E(\S+) · P(\S+)\s*$/;
+
+/**
+ * «E1 · P1», «E12A·P3», «E1 · P1.1» o «e1 p2». Escena y plano empiezan con número: «Equipo» no es una viñeta. Con otro
+ * número («A1», un plano «A») solo se lee tal como la escribe el plugin: en mayúsculas, con « · » y algún dígito.
+ */
 export function leerId(s: string): { escena: string; numero: string } | null {
-  const m = /^\s*E\s*(\d[\p{L}\p{N}.-]*?)\s*(?:·|\s)\s*P\s*(\d[\p{L}\p{N}.-]*)\s*$/iu.exec(s);
+  const m = /^\s*E\s*(\d[\p{L}\p{N}.-]*?)\s*(?:·|\s)\s*P\s*(\d[\p{L}\p{N}.-]*)\s*$/iu.exec(s) ?? (/\d/.test(s) && s === s.toUpperCase() ? ID_ESCRITO.exec(s) : null);
   return m ? { escena: m[1].toUpperCase(), numero: m[2].toUpperCase() } : null;
 }
 
@@ -116,7 +122,9 @@ export function cambiarVineta(fuente: string, id: string, campo: CampoVineta, va
   if (propia && lista) {
     // En su propia columna se cambia el valor conocido y se conserva lo demás («paneo lento siguiendo a Ana»).
     const nuevo = ponerValor(propia.texto, limpio, lista, campo === 'lente' ? /\d+(?:[.,]\d+)?\s*mm/ : undefined).replace(/^\s*·\s*|\s*·\s*$/g, '');
-    return [escribirCelda(propia, nuevo.trim() || '—')];
+    // Quitar un valor que no está en la lista («cable cam») vacía la celda.
+    const igual = !limpio && nuevo.trim() === propia.texto.trim();
+    return [escribirCelda(propia, igual ? '—' : nuevo.trim() || '—')];
   }
   if (propia) return [escribirCelda(propia, limpio || '—')];
   if (campo !== 'lente' && campo !== 'angulo' && campo !== 'movimiento') return [];
@@ -129,8 +137,8 @@ export function cambiarVineta(fuente: string, id: string, campo: CampoVineta, va
 
 // ---------- La nota del storyboard ----------
 
-/** «## Escena 3», «## Escena 01» o «## Escena 2: Casa de María». */
-const ESCENA_H = /^##\s+Escena\s+([^\s:.,;–—-]+)(.*)$/i;
+/** «## Escena 3», «## Escena 01», «## Escena 2-A», «## Escena 1.1» o «## Escena 2: Casa de María». */
+const ESCENA_H = /^##\s+Escena\s+([^\s:.,;–—-]+(?:[.-](?:\d+|\p{L})(?![\p{L}\p{N}]))*)(.*)$/iu;
 const ID_H = /^###\s+(.+?)\s*$/;
 const HUERFANAS = '## Planos que ya no están en el guion técnico';
 const PISTA = /^%%\s*Viñeta:.*%%$/;
