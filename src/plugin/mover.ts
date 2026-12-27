@@ -1,5 +1,6 @@
-import { MarkdownView, Notice, TFile, type App } from 'obsidian';
-import { analizar, moverEscena, resumenEscena, type Cambio, type Guion } from '../motor';
+import { Notice, TFile, type App } from 'obsidian';
+import { analizar, moverEscena, resumenEscena, type Guion } from '../motor';
+import { aplicarCambios } from './cambios';
 
 /** Tipo propio del arrastre de escenas: soltar en el editor no escribe nada en el guion. */
 export const MIME_ESCENA = 'application/x-carpeta-escena';
@@ -35,19 +36,18 @@ export async function moverEscenaEnNota(app: App, ruta: string, desde: number | 
     const vale = (x: { k: number; encabezado: string | null }) => escenas[x.k] && (x.encabezado === null || escenas[x.k].encabezado === x.encabezado);
     return vale(de) && vale(a) ? moverEscena(t, de.k, a.k) : undefined;
   };
-  const hoja = app.workspace.getLeavesOfType('markdown').find((l) => l.view instanceof MarkdownView && l.view.file?.path === ruta);
-  let c: Cambio | null | undefined;
-  if (hoja && hoja.view instanceof MarkdownView) {
-    const ed = hoja.view.editor;
-    c = calcular(ed.getValue());
-    if (c) ed.transaction({ changes: [{ from: ed.offsetToPos(c.desde), to: ed.offsetToPos(c.hasta), text: c.texto }] });
-  } else {
-    const f = app.vault.getAbstractFileByPath(ruta);
-    if (!(f instanceof TFile)) return;
-    await app.vault.process(f, (t) => {
-      c = calcular(t);
-      return c ? t.slice(0, c.desde) + c.texto + t.slice(c.hasta) : t;
-    });
-  }
-  if (c === undefined) new Notice('El guion cambió mientras arrastrabas; vuelve a intentarlo.');
+  const f = app.vault.getAbstractFileByPath(ruta);
+  if (!(f instanceof TFile)) return;
+  let cambio = false;
+  await aplicarCambios(
+    app,
+    f,
+    (t) => {
+      const c = calcular(t);
+      cambio = c === undefined;
+      return c ? [c] : [];
+    },
+    { abrir: false },
+  );
+  if (cambio) new Notice('El guion cambió mientras arrastrabas; vuelve a intentarlo.');
 }
